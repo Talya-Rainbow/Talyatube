@@ -159,9 +159,26 @@ video,img{max-width:100%;display:block}
 <div class="modal-bg" id="uploadModal">
   <div class="modal">
     <h2 data-t="upload">Upload</h2>
+    <div class="row" style="margin:12px 0">
+      <button class="pill pri" type="button" id="showRecord">● Record a video</button>
+      <button class="pill" type="button" id="showUpload">＋ Choose a video</button>
+    </div>
+    <div id="recordPanel" style="display:none;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0">
+      <video id="cameraPreview" autoplay muted playsinline style="width:100%;max-height:38vh;object-fit:contain;background:#000;border-radius:10px"></video>
+      <div class="row" style="margin-top:10px">
+        <button class="pill" type="button" id="cameraStart">Open camera</button>
+        <button class="pill pri" type="button" id="recordStart" disabled>● Start recording</button>
+        <button class="pill" type="button" id="recordStop" disabled>Stop</button>
+        <button class="pill" type="button" id="recordRetake" style="display:none">Retake</button>
+      </div>
+      <div id="recordStatus" style="font-size:13px;color:var(--muted)">Allow camera and microphone access to record your greeting.</div>
+    </div>
     <div class="upload-zone" id="uploadZone">
       <strong data-t="chooseVideo">Choose a video</strong>
       <input type="file" id="videoFile" accept="video/*">
+    </div>
+    <div id="recordedPreviewWrap" style="display:none;margin:10px 0">
+      <video id="recordedPreview" controls playsinline style="width:100%;max-height:32vh;background:#000;border-radius:10px"></video>
     </div>
     <div id="uploadName" style="font-size:13px;color:#f0abfc;margin-top:6px"></div>
     <label data-t="title">Title</label>
@@ -454,18 +471,90 @@ video,img{max-width:100%;display:block}
     }
   };
 
+  // In-browser recording: the resulting file uses the same upload endpoint as chosen videos.
+  let cameraStream = null, mediaRecorder = null, recordedChunks = [], recordedUrl = null;
+  const stopCamera = () => {
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    $('cameraPreview').srcObject = null;
+    $('recordStart').disabled = true;
+  };
+  const clearRecordedPreview = () => {
+    if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+    recordedUrl = null;
+    $('recordedPreview').removeAttribute('src');
+    $('recordedPreview').load();
+    $('recordedPreviewWrap').style.display = 'none';
+  };
+  $('showRecord').onclick = () => { $('recordPanel').style.display = ''; $('uploadZone').style.display = 'none'; };
+  $('showUpload').onclick = () => { $('recordPanel').style.display = 'none'; $('uploadZone').style.display = ''; stopCamera(); };
+  $('cameraStart').onclick = async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('This browser does not support in-page recording. Please use Choose a video instead.');
+      stopCamera();
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } }, audio: true });
+      $('cameraPreview').srcObject = cameraStream;
+      await $('cameraPreview').play();
+      $('recordStart').disabled = false;
+      $('recordStatus').textContent = 'Camera ready. Tap Start recording when you are ready.';
+    } catch (e) { $('recordStatus').textContent = e.message || 'Could not open camera or microphone. Check browser permissions.'; }
+  };
+  $('recordStart').onclick = () => {
+    if (!cameraStream) return;
+    try {
+      const types = ['video/mp4;codecs=h264,aac','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+      const mimeType = types.find(type => MediaRecorder.isTypeSupported(type));
+      mediaRecorder = new MediaRecorder(cameraStream, mimeType ? { mimeType } : undefined);
+      recordedChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+      mediaRecorder.onerror = () => { $('recordStatus').textContent = 'Recording failed. Please try again or choose a video.'; };
+      mediaRecorder.onstop = () => {
+        const type = mediaRecorder.mimeType || 'video/webm';
+        const ext = type.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recordedChunks, { type });
+        pendingFile = new File([blob], `talya-greeting-${Date.now()}.${ext}`, { type });
+        clearRecordedPreview();
+        recordedUrl = URL.createObjectURL(blob);
+        $('recordedPreview').src = recordedUrl;
+        $('recordedPreviewWrap').style.display = '';
+        $('uploadName').textContent = pendingFile.name;
+        $('recordStatus').textContent = 'Recording ready! Preview it, add a title, then tap Upload.';
+        $('recordRetake').style.display = '';
+        $('recordStart').disabled = false;
+        $('recordStop').disabled = true;
+      };
+      mediaRecorder.start(1000);
+      $('recordStart').disabled = true;
+      $('recordStop').disabled = false;
+      $('recordStatus').textContent = 'Recording… Say your birthday message!';
+    } catch (e) { $('recordStatus').textContent = e.message || 'Could not start recording.'; }
+  };
+  $('recordStop').onclick = () => { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); };
+  $('recordRetake').onclick = () => {
+    pendingFile = null; clearRecordedPreview(); $('uploadName').textContent = '';
+    $('recordRetake').style.display = 'none'; $('recordStatus').textContent = 'Tap Start recording when you are ready.';
+    $('recordStart').disabled = !cameraStream;
+  };
+  $('uploadModal').addEventListener('transitionend', () => { if (!$('uploadModal').classList.contains('show')) stopCamera(); });
+  window.addEventListener('pagehide', stopCamera);
+
   $('uploadBtn').onclick = () => {
     if (!me) { toast(t('loginRequired')); return; }
     pendingFile = null;
+    stopCamera(); clearRecordedPreview();
+    $('recordPanel').style.display = 'none'; $('uploadZone').style.display = '';
+    $('recordRetake').style.display = 'none'; $('recordStatus').textContent = 'Allow camera and microphone access to record your greeting.';
     $('uploadName').textContent = '';
     $('videoFile').value = '';
+    $('uploadTitle').value = '';
     $('uploadErr').textContent = '';
     $('uploadModal').classList.add('show');
   };
-  $('uploadCancel').onclick = () => $('uploadModal').classList.remove('show');
+  $('uploadCancel').onclick = () => { $('uploadModal').classList.remove('show'); stopCamera(); };
   $('uploadZone').onclick = () => $('videoFile').click();
   $('videoFile').onchange = e => {
     pendingFile = e.target.files[0];
+    clearRecordedPreview();
     if (pendingFile) $('uploadName').textContent = pendingFile.name;
   };
   $('uploadSubmit').onclick = async () => {
@@ -479,6 +568,7 @@ video,img{max-width:100%;display:block}
       fd.append('category', 'All');
       await api('/api/videos', { method: 'POST', body: fd });
       $('uploadModal').classList.remove('show');
+      stopCamera(); clearRecordedPreview();
       toast(t('uploaded'));
       await loadVideos();
     } catch (e) {
