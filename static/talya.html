@@ -78,6 +78,17 @@ video,img{max-width:100%;display:block}
 .upload-zone input{display:none}
 
 .comments{margin-top:16px;background:var(--card);border-radius:12px;padding:12px}
+.editor{display:none;margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
+.editor.show{display:block}
+.editor-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;touch-action:none}
+.editor-stage video{width:100%;height:100%;object-fit:contain}
+.editor-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.sticker-layer{position:absolute;inset:0;pointer-events:none}
+.video-sticker{position:absolute;transform:translate(-50%,-50%);font-size:38px;line-height:1;filter:drop-shadow(0 2px 2px #0009);pointer-events:auto;touch-action:none;user-select:none;cursor:move}
+.sticker-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.sticker-tools button{min-width:42px;min-height:40px;padding:6px 10px;border-radius:12px;background:#29213d;border:1px solid #51436e;font-size:22px}
+.sticker-tools button.active{outline:2px solid #f0abfc;background:#49305f}
+.editor-hint{font-size:12px;color:var(--muted);margin:5px 0}
 .comment{display:flex;gap:8px;margin-bottom:10px;font-size:14px}
 </style>
 </head>
@@ -179,6 +190,23 @@ video,img{max-width:100%;display:block}
     </div>
     <div id="recordedPreviewWrap" style="display:none;margin:10px 0">
       <video id="recordedPreview" controls playsinline style="width:100%;max-height:32vh;background:#000;border-radius:10px"></video>
+    </div>
+    <div class="editor" id="quickEditor">
+      <strong>✨ Quick edits · עריכה מהירה</strong>
+      <p class="editor-hint">Tap a sticker, then drag it around your video. Add a little drawing too!</p>
+      <div class="editor-stage" id="editorStage">
+        <video id="editVideo" playsinline muted></video>
+        <canvas id="drawCanvas"></canvas>
+        <div class="sticker-layer" id="stickerLayer"></div>
+      </div>
+      <div class="row">
+        <button class="pill" type="button" id="stickerToggle">🧸 Stickers / מדבקות</button>
+        <button class="pill" type="button" id="drawToggle">✏️ Draw / ציור</button>
+        <button class="pill" type="button" id="clearEdits">↶ Clear / ניקוי</button>
+        <button class="pill pri" type="button" id="applyEdits">Apply edits / שמירת עריכה</button>
+      </div>
+      <div class="sticker-tools" id="stickerTray" aria-label="Stickers" style="display:none"></div>
+      <p class="editor-hint" id="editStatus">Stickers and drawings are added to the video when you apply edits.</p>
     </div>
     <div id="uploadName" style="font-size:13px;color:#f0abfc;margin-top:6px"></div>
     <label data-t="title">Title</label>
@@ -486,6 +514,73 @@ video,img{max-width:100%;display:block}
     $('recordedPreview').load();
     $('recordedPreviewWrap').style.display = 'none';
   };
+
+  // Lightweight mobile editor: movable stickers + freehand drawing, rendered into a new video.
+  const stickerChoices = ['💜','💖','⭐','✨','🎀','🐱','🥳','🎂','🌈','😂','👏','שלום!','Thank you!','מזל טוב!','YAY!'];
+  let editUrl = null, editStickers = [], editDrawing = [], drawing = false, activeStroke = null;
+  function editorSource(file) {
+    if (editUrl) URL.revokeObjectURL(editUrl);
+    editUrl = URL.createObjectURL(file);
+    $('editVideo').src = editUrl;
+    $('editVideo').load();
+    $('quickEditor').classList.add('show');
+    editStickers = []; editDrawing = [];
+    $('stickerLayer').innerHTML = '';
+    resizeDrawCanvas(); redrawDrawing();
+    $('editStatus').textContent = 'Choose a sticker below, then drag it on the video.';
+  }
+  function resizeDrawCanvas() {
+    const c = $('drawCanvas'), r = $('editorStage').getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; redrawDrawing(); }
+  }
+  function redrawDrawing() {
+    const c = $('drawCanvas'); if (!c) return;
+    const ctx = c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height);
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#ff7bd5'; ctx.lineWidth=5;
+    for (const stroke of editDrawing) { if (!stroke.length) continue; ctx.beginPath(); ctx.moveTo(stroke[0].x*c.width,stroke[0].y*c.height); for (const pt of stroke.slice(1)) ctx.lineTo(pt.x*c.width,pt.y*c.height); ctx.stroke(); }
+  }
+  function addSticker(symbol) {
+    const item={symbol,x:.5,y:.5}; editStickers.push(item);
+    const el=document.createElement('div'); el.className='video-sticker'; el.textContent=symbol;
+    el.style.left='50%'; el.style.top='50%'; $('stickerLayer').appendChild(el);
+    let start=null;
+    el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();start={x:e.clientX,y:e.clientY,l:item.x,t:item.y};el.setPointerCapture(e.pointerId);});
+    el.addEventListener('pointermove',e=>{if(!start)return;const r=$('editorStage').getBoundingClientRect();item.x=Math.max(.03,Math.min(.97,start.l+(e.clientX-start.x)/r.width));item.y=Math.max(.05,Math.min(.95,start.t+(e.clientY-start.y)/r.height));el.style.left=(item.x*100)+'%';el.style.top=(item.y*100)+'%';});
+    el.addEventListener('pointerup',()=>start=null); el.addEventListener('pointercancel',()=>start=null);
+  }
+  $('stickerTray').innerHTML = stickerChoices.map((x,i)=>`<button type="button" aria-label="Sticker ${i+1}">${esc(x)}</button>`).join('');
+  $('stickerTray').querySelectorAll('button').forEach(b=>b.onclick=()=>addSticker(b.textContent));
+  $('stickerToggle').onclick=()=>{const tray=$('stickerTray');tray.style.display=tray.style.display==='none'?'flex':'none';};
+  $('drawToggle').onclick=()=>{drawing=!drawing;$('drawToggle').classList.toggle('active',drawing);$('editStatus').textContent=drawing?'Draw with your finger on the video.':'Drawing mode off.';};
+  $('drawCanvas').addEventListener('pointerdown',e=>{if(!drawing)return;const r=$('drawCanvas').getBoundingClientRect();activeStroke=[];editDrawing.push(activeStroke);activeStroke.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});$('drawCanvas').setPointerCapture(e.pointerId);});
+  $('drawCanvas').addEventListener('pointermove',e=>{if(!drawing||!activeStroke)return;const r=$('drawCanvas').getBoundingClientRect();activeStroke.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});redrawDrawing();});
+  ['pointerup','pointercancel'].forEach(n=>$('drawCanvas').addEventListener(n,()=>activeStroke=null));
+  $('clearEdits').onclick=()=>{editStickers=[];editDrawing=[];$('stickerLayer').innerHTML='';redrawDrawing();};
+  $('applyEdits').onclick=async()=>{
+    const v=$('editVideo');
+    if(!pendingFile||!v.videoWidth){$('editStatus').textContent='Wait for the video preview to load first.';return;}
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('editStatus').textContent='Video export is not supported in this browser. Your original video is unchanged.';return;}
+    const btn=$('applyEdits');btn.disabled=true;$('editStatus').textContent='Rendering your edited video… keep this screen open.';
+    try{
+      const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d');
+      const stream=c.captureStream(30);let sourceStream=null;
+      try{sourceStream=v.captureStream?v.captureStream():null;if(sourceStream)sourceStream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}
+      const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];const mime=types.find(x=>MediaRecorder.isTypeSupported(x))||'';
+      const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined), chunks=[];
+      rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+      const done=new Promise((resolve,reject)=>{rec.onstop=()=>resolve();rec.onerror=()=>reject(new Error('Could not render this video.'));});
+      const draw=()=>{ctx.drawImage(v,0,0,c.width,c.height);for(const st of editStickers){ctx.save();ctx.font=`${Math.round(c.height*.13)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(st.symbol,st.x*c.width,st.y*c.height);ctx.restore();}
+        ctx.save();ctx.strokeStyle='#ff7bd5';ctx.lineWidth=Math.max(4,c.width*.008);ctx.lineCap='round';ctx.lineJoin='round';for(const line of editDrawing){if(!line.length)continue;ctx.beginPath();ctx.moveTo(line[0].x*c.width,line[0].y*c.height);for(const pt of line.slice(1))ctx.lineTo(pt.x*c.width,pt.y*c.height);ctx.stroke();}ctx.restore();};
+      v.pause();v.currentTime=0;await v.play();rec.start();
+      await new Promise((resolve,reject)=>{let raf;const frame=()=>{if(v.ended||v.paused){cancelAnimationFrame(raf);resolve();return;}draw();raf=requestAnimationFrame(frame);};v.onended=resolve;v.onerror=()=>reject(new Error('Video playback failed.'));draw();raf=requestAnimationFrame(frame);});
+      rec.stop();await done;stream.getTracks().forEach(t=>t.stop());if(sourceStream)sourceStream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'});if(!blob.size)throw new Error('The edited video was empty.');
+      const ext=blob.type.includes('mp4')?'mp4':'webm';pendingFile=new File([blob],`talya-edited-${Date.now()}.${ext}`,{type:blob.type});
+      $('uploadName').textContent=pendingFile.name;$('editStatus').textContent='Edits applied! Your edited video is ready to upload.';toast('Edits applied!');
+    }catch(e){$('editStatus').textContent=e.message||'Could not apply edits.';}finally{btn.disabled=false;v.pause();}
+  };
+  window.addEventListener('resize',resizeDrawCanvas);
   $('showRecord').onclick = () => { $('recordPanel').style.display = ''; $('uploadZone').style.display = 'none'; };
   $('showUpload').onclick = () => { $('recordPanel').style.display = 'none'; $('uploadZone').style.display = ''; stopCamera(); };
   $('cameraStart').onclick = async () => {
@@ -517,6 +612,7 @@ video,img{max-width:100%;display:block}
         recordedUrl = URL.createObjectURL(blob);
         $('recordedPreview').src = recordedUrl;
         $('recordedPreviewWrap').style.display = '';
+        editorSource(pendingFile);
         $('uploadName').textContent = pendingFile.name;
         $('recordStatus').textContent = 'Recording ready! Preview it, add a title, then tap Upload.';
         $('recordRetake').style.display = '';
@@ -541,6 +637,7 @@ video,img{max-width:100%;display:block}
   $('uploadBtn').onclick = () => {
     if (!me) { toast(t('loginRequired')); return; }
     pendingFile = null;
+    $('quickEditor').classList.remove('show'); if(editUrl){URL.revokeObjectURL(editUrl);editUrl=null;}
     stopCamera(); clearRecordedPreview();
     $('recordPanel').style.display = 'none'; $('uploadZone').style.display = '';
     $('recordRetake').style.display = 'none'; $('recordStatus').textContent = 'Allow camera and microphone access to record your greeting.';
@@ -555,7 +652,7 @@ video,img{max-width:100%;display:block}
   $('videoFile').onchange = e => {
     pendingFile = e.target.files[0];
     clearRecordedPreview();
-    if (pendingFile) $('uploadName').textContent = pendingFile.name;
+    if (pendingFile) { $('uploadName').textContent = pendingFile.name; recordedUrl = URL.createObjectURL(pendingFile); $('recordedPreview').src = recordedUrl; $('recordedPreviewWrap').style.display = ''; editorSource(pendingFile); }
   };
   $('uploadSubmit').onclick = async () => {
     if (!pendingFile) { $('uploadErr').textContent = t('chooseVideo'); return; }
