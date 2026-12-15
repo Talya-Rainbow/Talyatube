@@ -2,722 +2,745 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#7c3aed">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0c0a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
 <title>Talya-Tube</title>
 <style>
 :root{
-  --bg:#0c0a12;--card:#1a1528;--line:#3b3355;--text:#f5f0ff;--muted:#b0a4c9;
-  --accent:#a78bfa;--accent2:#f0abfc;--safe-b:env(safe-area-inset-bottom,0px);
+  --bg:#0c0a12;--card:#1a1528;--mine:#3a2358;--line:#3b3355;--text:#f5f0ff;--muted:#b0a4c9;
+  --pink:#f0abfc;--violet:#a78bfa;--grad:linear-gradient(105deg,#f0abfc,#a78bfa);
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 body.rtl{direction:rtl}
-button,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-video,img{max-width:100%;display:block}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+img,video{display:block;max-width:100%}
+.hidden{display:none!important}
 
-/* Gates */
-.gate{position:fixed;inset:0;z-index:100;background:linear-gradient(165deg,#1a1030 0%,#0c0a12 50%,#2a1540 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-.gate.hidden{display:none}
-.gate h1{font-size:28px;font-weight:800;margin-bottom:8px;background:linear-gradient(105deg,#f0abfc,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.gate p{color:var(--muted);margin-bottom:20px;max-width:320px}
-.lang-btns{display:flex;flex-direction:column;gap:12px;width:100%;max-width:280px}
-.lang-btn{padding:16px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:600}
-.lang-btn:active{transform:scale(.98)}
-.lang-btn.he{font-size:22px}
-.msg-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;max-width:340px;margin-bottom:18px}
-.msg-box p{color:var(--text);font-size:16px;line-height:1.5;margin:0}
-.ok-btn{width:100%;max-width:280px;padding:16px;border-radius:16px;background:linear-gradient(105deg,#f0abfc,#a78bfa);color:#1a1020;font-weight:700;font-size:17px}
+/* ---------- Welcome screens ---------- */
+.gate{position:fixed;inset:0;z-index:100;background:linear-gradient(165deg,#1a1030 0%,#0c0a12 50%,#2a1540 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.gate h1{font-size:30px;font-weight:800;line-height:1.2;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.gate .sub{color:var(--muted)}
+.gate .col{display:flex;flex-direction:column;gap:12px;width:100%;max-width:300px}
+.gate-btn{padding:16px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:600}
+.gate-btn.he{font-size:22px}
+.gate-btn:active,.big-btn:active{transform:scale(.98)}
+.big-btn{padding:16px;border-radius:16px;background:var(--grad);color:#1a1020;font-weight:700;font-size:18px}
+.big-btn:disabled{opacity:.6}
+.name-input{width:100%;height:56px;padding:0 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:20px;text-align:center;outline:none}
+.name-input:focus{border-color:var(--violet)}
+.err{color:#fca5a5;font-size:14px;min-height:1.3em}
+.welcome-msg{font-size:26px;font-weight:800;line-height:1.3;max-width:340px}
+.welcome-msg .emoji{display:block;font-size:56px;margin-bottom:12px}
 
-/* App shell */
-#app{display:none;flex-direction:column;height:100%;height:100dvh}
-#app.show{display:flex}
-.top{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--bg)}
-.brand{font-weight:800;font-size:18px;background:linear-gradient(105deg,#f0abfc,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.top-spacer{flex:1}
-.icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
-.content{flex:1;overflow:auto;padding:12px;padding-bottom:calc(72px + var(--safe-b));-webkit-overflow-scrolling:touch}
-.nav{position:fixed;left:0;right:0;bottom:0;height:calc(56px + var(--safe-b));padding-bottom:var(--safe-b);background:var(--card);border-top:1px solid var(--line);display:flex;z-index:40}
-.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted);text-decoration:none}
-.nav a.on{color:#f0abfc}
-.nav .ico{font-size:18px}
+/* ---------- App ---------- */
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+.top{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + var(--safe-t));border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{font-weight:800;font-size:20px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.spacer{flex:1}
+.chip{height:36px;padding:0 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang-chip{padding:0 10px;color:var(--muted)}
 
-.grid{display:grid;grid-template-columns:1fr;gap:14px}
-@media(min-width:480px){.grid{grid-template-columns:1fr 1fr}}
-.card{cursor:pointer;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-.thumb{aspect-ratio:16/9;background:#120e1c;position:relative}
-.thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
-.card-body{padding:10px 12px}
-.v-title{font-weight:600;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.v-sub{font-size:12px;color:var(--muted);margin-top:4px}
-.empty{text-align:center;padding:40px 16px;color:var(--muted)}
-.empty strong{display:block;color:var(--text);margin-bottom:6px;font-size:16px}
+.feed > *, .feed .post{flex-shrink:0}
+.feed{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 10px 16px;display:flex;flex-direction:column;gap:10px}
+.banner{align-self:center;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;max-width:420px;margin-bottom:6px}
+.banner strong{display:block;font-size:17px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.banner span{font-size:13px;color:var(--muted)}
+.empty{align-self:center;color:var(--muted);text-align:center;padding:30px 10px;font-size:15px}
 
-.view{display:none}.view.on{display:block}
-.player-box{background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;margin:0 -12px;width:calc(100% + 24px);max-height:50vh}
-.player-box video{width:100%;height:100%;object-fit:contain}
-.ptitle{font-size:17px;font-weight:700;margin:12px 0 6px}
-.meta{font-size:13px;color:var(--muted);margin-bottom:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.pill{height:36px;padding:0 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:13px}
-.pill.pri{background:linear-gradient(105deg,#f0abfc,#a78bfa);color:#1a1020;border:0}
-.pill.danger{color:#fca5a5}
+.post{max-width:min(82%,420px);background:var(--card);border:1px solid var(--line);border-radius:18px;border-start-start-radius:6px;overflow:hidden;align-self:flex-start;animation:pop .2s ease-out}
+.post.mine{align-self:flex-end;background:var(--mine);border-color:#5b3d82;border-start-start-radius:18px;border-start-end-radius:6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.post .who{display:flex;align-items:baseline;gap:6px;padding:8px 12px 2px;font-size:13px}
+.post .who b{color:var(--pink);font-weight:700}
+.post.mine .who b{color:#e9d5ff}
+.post .who time{color:var(--muted);font-size:12px}
+.post .txt{padding:2px 12px 4px;white-space:pre-wrap;word-break:break-word;font-size:16px}
+.post .media{margin-top:6px;background:#000}
+.post .media img,.post .media video{width:100%;max-height:60vh;object-fit:contain;background:#000}
+.post .media img{cursor:zoom-in}
+.post .media + .txt{padding-top:8px}
+.post .bar{display:flex;align-items:center;gap:6px;padding:4px 6px 6px}
+.heart{display:flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:17px;font-size:14px;color:var(--muted)}
+.heart .h{font-size:18px;filter:grayscale(1) opacity(.65);transition:transform .15s}
+.heart.on{color:var(--pink)}
+.heart.on .h{filter:none}
+.heart:active .h{transform:scale(1.3)}
+.del{margin-inline-start:auto;height:34px;padding:0 10px;border-radius:17px;font-size:13px;color:#fca5a5}
+.pending .status{padding:6px 12px 10px;font-size:13px;color:var(--muted)}
+.pending .status.bad{color:#fca5a5}
+.progress{height:6px;margin:8px 12px 0;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.pending .acts{display:flex;gap:6px;padding:0 8px 8px}
+.pending .acts button{height:34px;padding:0 14px;border-radius:17px;background:#ffffff14;font-size:14px;font-weight:600}
 
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:none;align-items:flex-end;justify-content:center}
-.modal-bg.show{display:flex}
-.modal{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:20px 16px calc(20px + var(--safe-b));max-height:85vh;overflow:auto}
-.modal h2{font-size:18px;margin-bottom:8px}
-.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
-.modal input{width:100%;height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:#fff;font-size:16px;outline:none}
-.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
-.err{color:#fca5a5;font-size:13px;margin-top:8px;min-height:1.2em}
-.toast{position:fixed;bottom:calc(70px + var(--safe-b));left:50%;transform:translateX(-50%);background:#f5f0ff;color:#1a1020;padding:12px 18px;border-radius:12px;z-index:110;display:none;font-weight:600;max-width:90%;text-align:center}
-.upload-zone{border:2px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--muted);margin:8px 0}
-.upload-zone input{display:none}
+/* ---------- Bottom composer ---------- */
+.composer{flex-shrink:0;display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + var(--safe-b));border-top:1px solid var(--line);background:var(--card)}
+.tool{flex-shrink:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#ffffff0d}
+.tool:active{background:#ffffff26}
+.tool svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.msg{flex:1;min-width:0;min-height:44px;max-height:120px;padding:10px 14px;border-radius:22px;background:var(--bg);border:1px solid var(--line);resize:none;outline:none;font-size:16px;line-height:1.4}
+.msg:focus{border-color:var(--violet)}
+.send{flex-shrink:0;height:44px;padding:0 16px;border-radius:22px;background:var(--grad);color:#1a1020;font-weight:700}
+.send:disabled{opacity:.45}
+.composer.typing .media-tool{display:none}
+.chip svg{width:18px;height:18px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 
-.comments{margin-top:16px;background:var(--card);border-radius:12px;padding:12px}
-.editor{display:none;margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
-.editor.show{display:block}
-.editor-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;touch-action:none}
-.editor-stage video{width:100%;height:100%;object-fit:contain}
-.editor-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.sticker-layer{position:absolute;inset:0;pointer-events:none}
-.video-sticker{position:absolute;transform:translate(-50%,-50%);font-size:38px;line-height:1;filter:drop-shadow(0 2px 2px #0009);pointer-events:auto;touch-action:none;user-select:none;cursor:move}
-.sticker-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
-.sticker-tools button{min-width:42px;min-height:40px;padding:6px 10px;border-radius:12px;background:#29213d;border:1px solid #51436e;font-size:22px}
-.sticker-tools button.active{outline:2px solid #f0abfc;background:#49305f}
-.editor-hint{font-size:12px;color:var(--muted);margin:5px 0}
-.comment{display:flex;gap:8px;margin-bottom:10px;font-size:14px}
+/* ---------- View-only mode (after the event) ---------- */
+body.view-mode .composer{display:none}
+body.view-mode .heart{pointer-events:none}
+.closed{flex-shrink:0;padding:14px 16px calc(14px + var(--safe-b));border-top:1px solid var(--line);background:var(--card);text-align:center;font-weight:600;color:var(--pink)}
+.admin-note{flex-shrink:0;padding:6px 12px;background:#3a2358;color:#e9d5ff;font-size:13px;text-align:center}
+.admin{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.switch-row{display:flex;align-items:center;gap:12px;cursor:pointer}
+.switch-row span{flex:1;display:flex;flex-direction:column;gap:2px}
+.switch-row small{color:var(--muted);font-size:13px}
+.switch-row input{appearance:none;-webkit-appearance:none;flex-shrink:0;width:52px;height:30px;border-radius:15px;background:#ffffff26;position:relative;cursor:pointer;transition:background .2s}
+.switch-row input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.switch-row input:checked{background:#c084fc}
+.switch-row input:checked::after{inset-inline-start:25px}
+
+/* ---------- Sheets, viewer, toast ---------- */
+.sheet-bg{position:fixed;inset:0;z-index:60;background:#000b;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;background:var(--card);border-radius:22px 22px 0 0;padding:22px 16px calc(18px + var(--safe-b));display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-size:20px}
+.sheet .row{display:flex;gap:8px}
+.sheet .row button{flex:1;height:48px;border-radius:14px;font-weight:700}
+.btn-plain{background:#ffffff14}
+.btn-pri{background:var(--grad);color:#1a1020}
+.viewer{position:fixed;inset:0;z-index:80;background:#000;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer button{position:absolute;top:calc(10px + var(--safe-t));inset-inline-end:12px;width:44px;height:44px;border-radius:50%;background:#ffffff26;font-size:22px;color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:120;background:#f5f0ff;color:#1a1020;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
-<!-- Language gate -->
-<div class="gate" id="langGate">
+
+<!-- 1. Language -->
+<div class="gate hidden" id="langGate">
   <h1>Talya-Tube</h1>
-  <p>Choose language · בחרו שפה</p>
-  <div class="lang-btns">
-    <button type="button" class="lang-btn" id="pickEn">English</button>
-    <button type="button" class="lang-btn he" id="pickHe">עברית</button>
+  <p class="sub">Choose language · בחרו שפה</p>
+  <div class="col">
+    <button class="gate-btn" id="pickEn">English</button>
+    <button class="gate-btn he" id="pickHe">עברית</button>
   </div>
 </div>
 
-<!-- Bat mitzvah message gate -->
-<div class="gate hidden" id="msgGate">
-  <div class="msg-box"><p id="batMsg"></p></div>
-  <button type="button" class="ok-btn" id="okBtn">Okay</button>
+<!-- 2. Name -->
+<div class="gate hidden" id="nameGate">
+  <h1 data-t="enterName">Enter your name</h1>
+  <div class="col">
+    <input class="name-input" id="nameInput" maxlength="40" autocomplete="name" enterkeyhint="go">
+    <div class="err" id="nameErr"></div>
+    <button class="big-btn" id="nameGo" data-t="continue">Continue</button>
+  </div>
 </div>
 
-<!-- App -->
-<div id="app">
+<!-- 3. Welcome -->
+<div class="gate hidden" id="welcomeGate">
+  <p class="welcome-msg"><span class="emoji">💜</span><span data-t="welcome">Send messages and videos to Talya for her Bat Mitzvah!</span></p>
+  <div class="col"><button class="big-btn" id="welcomeGo" data-t="letsGo">Let's go!</button></div>
+</div>
+
+<!-- Feed -->
+<div id="app" class="hidden">
   <header class="top">
     <div class="brand">Talya-Tube</div>
-    <div class="top-spacer"></div>
-    <button class="icon" id="uploadBtn" style="display:none" title="Upload">＋</button>
-    <button class="icon" id="authBtn" data-t="signIn">Sign in</button>
+    <div class="spacer"></div>
+    <button class="chip lang-chip" id="langToggle">עב</button>
+    <button class="chip" id="nameChip"></button>
   </header>
-  <main class="content" id="content">
-    <section class="view on" id="homeView">
-      <div class="grid" id="videoGrid"></div>
-      <div class="empty" id="emptyHome"><strong data-t="noVideos">No videos yet</strong><p data-t="noVideosHint">Sign up and upload. Everyone sees the same videos.</p></div>
-    </section>
-    <section class="view" id="playerView">
-      <div class="player-box"><video id="player" controls playsinline></video></div>
-      <h1 class="ptitle" id="playingTitle"></h1>
-      <div class="meta" id="playingMeta"></div>
-      <div class="row">
-        <button class="pill" id="likeBtn" data-t="like">Like</button>
-        <button class="pill danger" id="deleteBtn" style="display:none" data-t="delete">Delete</button>
-        <button class="pill" id="backHome" data-t="back">Back</button>
-      </div>
-      <div class="comments">
-        <strong data-t="comments">Comments</strong>
-        <div id="commentList" style="margin-top:10px"></div>
-        <div id="commentForm" style="display:none;margin-top:10px">
-          <input id="commentInput" data-t-placeholder="addComment" placeholder="Add a comment…">
-          <button class="pill pri" id="commentSend" style="margin-top:8px" data-t="comment">Comment</button>
-        </div>
-        <p id="commentHint" style="color:var(--muted);font-size:13px;margin-top:8px" data-t="signInComment">Sign in to comment.</p>
-      </div>
-    </section>
-    <section class="view" id="libraryView">
-      <h2 style="margin-bottom:12px" data-t="yourVideos">Your videos</h2>
-      <div class="grid" id="libraryGrid"></div>
-      <div class="empty" id="libraryEmpty"><strong data-t="nothingYet">Nothing yet</strong></div>
-    </section>
+
+  <main class="feed" id="feed">
+    <div class="banner"><strong id="bannerTitle" data-t="welcome">Send messages and videos to Talya for her Bat Mitzvah!</strong><span id="bannerHint" data-t="bannerHint">Everyone here sees the same feed</span></div>
+    <div class="empty hidden" id="empty" data-t="empty">Be the first to post! 🎉</div>
+    <div id="posts" style="display:contents"></div>
+    <div id="pending" style="display:contents"></div>
   </main>
-  <nav class="nav">
-    <a href="#" data-page="home" class="on"><span class="ico">⌂</span><span data-t="home">Home</span></a>
-    <a href="#" data-page="library"><span class="ico">▣</span><span data-t="you">You</span></a>
-  </nav>
+
+  <div class="admin-note hidden" id="adminNote" data-t="adminNote">View-only mode is on. Only you can post.</div>
+  <footer class="composer" id="composer">
+    <button class="tool media-tool" id="photoBtn" aria-label="Take a photo">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <button class="tool media-tool" id="videoBtn" aria-label="Record a video">
+      <svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>
+    </button>
+    <button class="tool media-tool" id="galleryBtn" aria-label="Upload from gallery">
+      <svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+    </button>
+    <textarea class="msg" id="msg" rows="1" maxlength="1000" enterkeyhint="send"></textarea>
+    <button class="send" id="sendBtn" disabled data-t="send">Send</button>
+  </footer>
+  <div class="closed hidden" id="closedBar" data-t="closedMsg">Posting is closed. Thanks for all the love! 💜</div>
+  <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+  <input type="file" id="videoInput" accept="video/*" capture="environment" class="hidden">
+  <input type="file" id="galleryInput" accept="image/*,video/*" multiple class="hidden">
 </div>
 
-<div class="modal-bg" id="authModal">
-  <div class="modal">
+<!-- Change name -->
+<div class="sheet-bg hidden" id="nameSheet">
+  <div class="sheet">
     <h2 data-t="yourName">Your name</h2>
-    <p style="color:var(--muted);font-size:13px" data-t="nameHint">Just your name — this device will remember you.</p>
-    <label data-t="displayName">Display name</label>
-    <input id="authName" autocomplete="nickname" placeholder="Talya">
-    <div class="err" id="authErr"></div>
-    <div class="modal-actions">
-      <button class="pill" id="authCancel" data-t="cancel">Cancel</button>
-      <button class="pill pri" id="authSubmit" data-t="continue">Continue</button>
+    <input class="name-input" id="renameInput" maxlength="40" enterkeyhint="done">
+    <div class="err" id="renameErr"></div>
+    <div class="row">
+      <button class="btn-plain" id="renameCancel" data-t="cancel">Cancel</button>
+      <button class="btn-pri" id="renameSave" data-t="save">Save</button>
+    </div>
+    <div class="admin hidden" id="adminBox">
+      <label class="switch-row">
+        <span><b data-t="eventOverLabel">Event over (view only)</b><small data-t="eventOverHint">Stops new posts and hearts. Everyone can still see the feed.</small></span>
+        <input type="checkbox" id="eventOverToggle">
+      </label>
     </div>
   </div>
 </div>
 
-<div class="modal-bg" id="uploadModal">
-  <div class="modal">
-    <h2 data-t="upload">Upload</h2>
-    <div class="row" style="margin:12px 0">
-      <button class="pill pri" type="button" id="showRecord">● Record a video</button>
-      <button class="pill" type="button" id="showUpload">＋ Choose a video</button>
-    </div>
-    <div id="recordPanel" style="display:none;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0">
-      <video id="cameraPreview" autoplay muted playsinline style="width:100%;max-height:38vh;object-fit:contain;background:#000;border-radius:10px"></video>
-      <div class="row" style="margin-top:10px">
-        <button class="pill" type="button" id="cameraStart">Open camera</button>
-        <button class="pill pri" type="button" id="recordStart" disabled>● Start recording</button>
-        <button class="pill" type="button" id="recordStop" disabled>Stop</button>
-        <button class="pill" type="button" id="recordRetake" style="display:none">Retake</button>
-      </div>
-      <div id="recordStatus" style="font-size:13px;color:var(--muted)">Allow camera and microphone access to record your greeting.</div>
-    </div>
-    <div class="upload-zone" id="uploadZone">
-      <strong data-t="chooseVideo">Choose a video</strong>
-      <input type="file" id="videoFile" accept="video/*">
-    </div>
-    <div id="recordedPreviewWrap" style="display:none;margin:10px 0">
-      <video id="recordedPreview" controls playsinline style="width:100%;max-height:32vh;background:#000;border-radius:10px"></video>
-    </div>
-    <div class="editor" id="quickEditor">
-      <strong>✨ Quick edits · עריכה מהירה</strong>
-      <p class="editor-hint">Tap a sticker, then drag it around your video. Add a little drawing too!</p>
-      <div class="editor-stage" id="editorStage">
-        <video id="editVideo" playsinline muted></video>
-        <canvas id="drawCanvas"></canvas>
-        <div class="sticker-layer" id="stickerLayer"></div>
-      </div>
-      <div class="row">
-        <button class="pill" type="button" id="stickerToggle">🧸 Stickers / מדבקות</button>
-        <button class="pill" type="button" id="drawToggle">✏️ Draw / ציור</button>
-        <button class="pill" type="button" id="clearEdits">↶ Clear / ניקוי</button>
-        <button class="pill pri" type="button" id="applyEdits">Apply edits / שמירת עריכה</button>
-      </div>
-      <div class="sticker-tools" id="stickerTray" aria-label="Stickers" style="display:none"></div>
-      <p class="editor-hint" id="editStatus">Stickers and drawings are added to the video when you apply edits.</p>
-    </div>
-    <div id="uploadName" style="font-size:13px;color:#f0abfc;margin-top:6px"></div>
-    <label data-t="title">Title</label>
-    <input id="uploadTitle">
-    <div class="err" id="uploadErr"></div>
-    <div class="modal-actions">
-      <button class="pill" id="uploadCancel" data-t="cancel">Cancel</button>
-      <button class="pill pri" id="uploadSubmit" data-t="upload">Upload</button>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
+<div class="viewer hidden" id="viewer"><img id="viewerImg" alt=""><button id="viewerClose" aria-label="Close">✕</button></div>
+<div class="toast hidden" id="toast"></div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const TOKEN_KEY = 'anitube_token'; // same backend accounts
-  const LANG_KEY = 'talya_lang';
-  let token = localStorage.getItem(TOKEN_KEY) || '';
+  const MAX_UPLOAD = 200 * 1024 * 1024;
+  const store = {
+    get: k => localStorage.getItem('talya_' + k) || '',
+    set: (k, v) => v ? localStorage.setItem('talya_' + k, v) : localStorage.removeItem('talya_' + k),
+  };
+  let lang = store.get('lang');
+  let token = store.get('token');
   let me = null;
-  let videos = [];
-  let current = null;
-  let lang = localStorage.getItem(LANG_KEY) || '';
-  let authMode = 'login';
-  let pendingFile = null;
+  let eventOver = false;
+  const postEls = new Map();
 
+  // ---------- Text ----------
   const T = {
     en: {
-      batMsg: "This is for Talya's bat mitzvah — afterwards use it for whatever you like!",
-      ok: 'Okay',
-      home: 'Home', you: 'You', signIn: 'Your name', signUp: 'Your name',
-      yourName: 'Your name', nameHint: 'Just your name — this device will remember you.',
-      displayName: 'Display name',
-      continue: 'Continue', cancel: 'Cancel',
-      noVideos: 'No videos yet', noVideosHint: 'Sign up and upload. Everyone sees the same videos.',
-      like: 'Like', delete: 'Delete', back: 'Back',
-      comments: 'Comments', addComment: 'Add a comment…', comment: 'Comment',
-      signInComment: 'Sign in to comment.',
-      yourVideos: 'Your videos', nothingYet: 'Nothing yet',
-      upload: 'Upload', chooseVideo: 'Choose a video', title: 'Title',
-      signedOut: 'Signed out', uploaded: 'Uploaded', deleted: 'Deleted',
-      loginRequired: 'Sign in first',
-      wrongUser: 'Username taken — Sign in instead, or pick a different name',
+      enterName: 'Enter your name', continue: 'Continue', namePh: 'Your name',
+      welcome: 'Send messages and videos to Talya for her Bat Mitzvah!', letsGo: "Let's go!",
+      bannerHint: 'Everyone here sees the same feed', empty: 'Be the first to post! 🎉',
+      msgPh: 'Write a message…', send: 'Send', yourName: 'Your name', cancel: 'Cancel', save: 'Save',
+      del: 'Delete', delAsk: 'Delete this post?', you: 'You',
+      uploading: 'Sending…', preparing: 'Getting ready…', failed: 'Could not send. Check your connection.',
+      tooBig: 'This video is too big (max 200 MB). Try a shorter clip.', retry: 'Try again', remove: 'Remove',
+      notMedia: 'Only photos and videos can be shared', now: 'now', min: 'm', hr: 'h', day: 'd',
+      nameNeeded: 'Please enter your name', offline: 'No connection, trying again…',
+      overTitle: 'Thank you for celebrating with Talya! 💜',
+      overHint: 'The bat mitzvah is over. Enjoy all the messages, photos and videos.',
+      closedMsg: 'Posting is closed. Thanks for all the love! 💜',
+      closedUpload: 'Posting is closed. The bat mitzvah is over.',
+      eventOverLabel: 'Event over (view only)',
+      eventOverHint: 'Stops new posts and hearts. Everyone can still see the feed.',
+      eventOverAsk: 'Close posting for everyone? The feed stays visible.',
+      adminNote: 'View-only mode is on. Only you can post.',
+      eventClosed: 'Posting is now closed', eventOpened: 'Posting is open again',
     },
     he: {
-      batMsg: 'זה לבת המצווה של טליה — אחר כך אפשר להשתמש בזה לכל מה שתרצו!',
-      ok: 'בסדר',
-      home: 'בית', you: 'שלי', signIn: 'השם שלך', signUp: 'השם שלך',
-      yourName: 'השם שלך', nameHint: 'רק השם — המכשיר הזה יזכור אתכם.',
-      displayName: 'שם לתצוגה',
-      continue: 'המשך', cancel: 'ביטול',
-      noVideos: 'אין עדיין סרטונים', noVideosHint: 'הירשמו והעלו. כולם רואים את אותם סרטונים.',
-      like: 'לייק', delete: 'מחיקה', back: 'חזרה',
-      comments: 'תגובות', addComment: 'הוסיפו תגובה…', comment: 'שלחו',
-      signInComment: 'התחברו כדי להגיב.',
-      yourVideos: 'הסרטונים שלי', nothingYet: 'עדיין אין',
-      upload: 'העלאה', chooseVideo: 'בחרו סרטון', title: 'כותרת',
-      signedOut: 'התנתקתם', uploaded: 'הועלה', deleted: 'נמחק',
-      loginRequired: 'קודם התחברו',
-      wrongUser: 'שם המשתמש תפוס — התחברו או בחרו שם אחר',
-    }
+      enterName: 'מה השם שלך?', continue: 'המשך', namePh: 'השם שלך',
+      welcome: 'שלחו ברכות, תמונות וסרטונים לטליה לבת המצווה שלה!', letsGo: 'יאללה!',
+      bannerHint: 'כולם כאן רואים את אותו הפיד', empty: 'היו הראשונים לשלוח! 🎉',
+      msgPh: 'כתבו הודעה…', send: 'שלח', yourName: 'השם שלך', cancel: 'ביטול', save: 'שמירה',
+      del: 'מחיקה', delAsk: 'למחוק את הפוסט?', you: 'אני',
+      uploading: 'שולח…', preparing: 'מכין…', failed: 'השליחה נכשלה. בדקו את החיבור.',
+      tooBig: 'הסרטון גדול מדי (עד 200MB). נסו קטע קצר יותר.', retry: 'לנסות שוב', remove: 'הסרה',
+      notMedia: 'אפשר לשתף רק תמונות וסרטונים', now: 'עכשיו', min: 'ד׳', hr: 'ש׳', day: 'י׳',
+      nameNeeded: 'נא להזין שם', offline: 'אין חיבור, מנסה שוב…',
+      overTitle: 'תודה שחגגתם עם טליה! 💜',
+      overHint: 'בת המצווה הסתיימה. תהנו מכל הברכות, התמונות והסרטונים.',
+      closedMsg: 'השליחה סגורה. תודה על כל האהבה! 💜',
+      closedUpload: 'השליחה סגורה. בת המצווה הסתיימה.',
+      eventOverLabel: 'האירוע הסתיים (צפייה בלבד)',
+      eventOverHint: 'עוצר פוסטים ולבבות חדשים. כולם עדיין יכולים לראות את הפיד.',
+      eventOverAsk: 'לסגור את השליחה לכולם? הפיד יישאר גלוי.',
+      adminNote: 'מצב צפייה בלבד פעיל. רק לך מותר לשלוח.',
+      eventClosed: 'השליחה נסגרה', eventOpened: 'השליחה נפתחה מחדש',
+    },
   };
+  const t = k => (T[lang] || T.en)[k] || T.en[k] || k;
 
-  function t(key) {
-    return (T[lang] && T[lang][key]) || T.en[key] || key;
-  }
-
-  function applyI18n() {
+  function applyLang() {
     document.documentElement.lang = lang === 'he' ? 'he' : 'en';
     document.body.classList.toggle('rtl', lang === 'he');
-    document.querySelectorAll('[data-t]').forEach(el => {
-      const k = el.getAttribute('data-t');
-      if (T[lang] && T[lang][k] != null) el.textContent = T[lang][k];
-    });
-    document.querySelectorAll('[data-t-placeholder]').forEach(el => {
-      const k = el.getAttribute('data-t-placeholder');
-      if (T[lang] && T[lang][k] != null) el.placeholder = T[lang][k];
-    });
-    $('okBtn').textContent = t('ok');
-    $('batMsg').textContent = t('batMsg');
-    updateAuthBtn();
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $('nameInput').placeholder = t('namePh');
+    $('msg').placeholder = t('msgPh');
+    $('langToggle').textContent = lang === 'he' ? 'EN' : 'עב';
+    postEls.forEach((el, id) => updatePostEl(el, el._post));
   }
 
   function toast(msg) {
     const el = $('toast');
     el.textContent = msg;
-    el.style.display = 'block';
-    clearTimeout(toast._tm);
-    toast._tm = setTimeout(() => el.style.display = 'none', 2500);
+    el.classList.remove('hidden');
+    clearTimeout(toast.tm);
+    toast.tm = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  async function api(path, opts = {}) {
-    const headers = { ...(opts.headers || {}) };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    if (opts.body && !(opts.body instanceof FormData) && !headers['Content-Type']) {
-      headers['Content-Type'] = 'application/json';
-    }
-    const r = await fetch(path, { credentials: 'include', ...opts, headers });
+  function timeAgo(ts) {
+    const s = Math.max(0, Math.floor(Date.now() / 1000 - (ts || 0)));
+    if (s < 60) return t('now');
+    if (s < 3600) return Math.floor(s / 60) + t('min');
+    if (s < 86400) return Math.floor(s / 3600) + t('hr');
+    return Math.floor(s / 86400) + t('day');
+  }
+
+  // ---------- API ----------
+  async function api(path, body) {
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const r = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST', headers, credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ('Error ' + r.status));
+    if (!r.ok) { const e = new Error(data.error || ('Error ' + r.status)); e.status = r.status; throw e; }
     return data;
   }
 
-  function setToken(tok) {
-    token = tok || '';
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  }
-
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  function timeAgo(ts) {
-    const s = Math.floor(Date.now() / 1000 - (ts || 0));
-    if (s < 60) return lang === 'he' ? 'עכשיו' : 'just now';
-    if (s < 3600) return Math.floor(s / 60) + (lang === 'he' ? ' דק׳' : ' min');
-    if (s < 86400) return Math.floor(s / 3600) + (lang === 'he' ? ' שע׳' : ' h');
-    return Math.floor(s / 86400) + (lang === 'he' ? ' ימ׳' : ' d');
-  }
-
-  function thumbHTML(v) {
-    if (v.thumbnail) return `<img loading="lazy" src="${esc(v.thumbnail)}" alt="">`;
-    return `<video muted preload="metadata" src="${esc(v.url)}#t=0.5"></video>`;
-  }
-
-  function card(v) {
-    return `<article class="card" data-id="${esc(v.id)}">
-      <div class="thumb">${thumbHTML(v)}</div>
-      <div class="card-body">
-        <div class="v-title">${esc(v.title)}</div>
-        <div class="v-sub">${esc(v.channel || '')} · ${timeAgo(v.created_at)}</div>
-      </div>
-    </article>`;
-  }
-
-  function renderGrid(id, list, emptyId) {
-    const g = $(id), em = $(emptyId);
-    if (!g) return;
-    g.innerHTML = list.map(card).join('');
-    if (em) em.style.display = list.length ? 'none' : 'block';
-    g.querySelectorAll('[data-id]').forEach(el => {
-      el.onclick = () => play(el.dataset.id);
-    });
-  }
-
-  function show(page) {
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
-    const el = $(page + 'View');
-    if (el) el.classList.add('on');
-    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.page === page));
-    $('content').scrollTop = 0;
-    if (page === 'home') renderGrid('videoGrid', videos.filter(v => !v.is_short), 'emptyHome');
-    if (page === 'library') {
-      const mine = me ? videos.filter(v => v.user_id === me.id) : [];
-      renderGrid('libraryGrid', mine, 'libraryEmpty');
-    }
-  }
-
-  function updateAuthBtn() {
-    const btn = $('authBtn');
-    if (me) {
-      btn.textContent = me.display_name || me.username;
-      $('uploadBtn').style.display = '';
-    } else {
-      btn.textContent = t('signIn');
-      $('uploadBtn').style.display = 'none';
-    }
-  }
-
-  async function loadMe() {
-    try {
-      const data = await api('/api/me');
-      me = data.user;
-    } catch (e) { me = null; setToken(''); }
-    updateAuthBtn();
-  }
-
-  async function loadVideos() {
-    const data = await api('/api/videos');
-    videos = data.videos || [];
-    show(document.querySelector('.view.on')?.id?.replace('View','') || 'home');
-  }
-
-  async function play(id) {
-    const v = videos.find(x => x.id === id);
-    if (!v) return;
-    current = v;
-    $('player').src = v.url;
-    $('player').play().catch(() => {});
-    $('playingTitle').textContent = v.title;
-    $('playingMeta').textContent = (v.channel || '') + ' · ' + (v.likes || 0) + ' · ' + timeAgo(v.created_at);
-    $('deleteBtn').style.display = (me && String(me.id) === String(v.user_id)) ? '' : 'none';
-    $('commentForm').style.display = me ? '' : 'none';
-    $('commentHint').style.display = me ? 'none' : '';
-    renderComments(v.comments || []);
-    show('player');
-    if (me) {
-      try { await api('/api/history', { method: 'POST', body: JSON.stringify({ video_id: v.id }) }); } catch (e) {}
-    }
-  }
-
-  function renderComments(list) {
-    const comments = list || [];
-    $('commentList').innerHTML = comments.length
-      ? comments.slice().reverse().map(c => `
-        <div class="comment">
-          <div><strong>${esc(c.username)}</strong>
-          <span style="color:var(--muted);font-size:12px"> · ${timeAgo(c.created_at)}</span>
-          <div>${esc(c.text)}</div></div>
-        </div>`).join('')
-      : `<p style="color:var(--muted);font-size:13px">${lang === 'he' ? 'אין תגובות עדיין' : 'No comments yet'}</p>`;
-  }
-
-  // Language + intro gates
-  function openApp() {
-    $('langGate').classList.add('hidden');
-    $('msgGate').classList.add('hidden');
-    $('app').classList.add('show');
-    applyI18n();
-    loadMe().then(loadVideos);
-    setInterval(loadVideos, 20000);
-  }
-
-  function afterLang(code) {
-    lang = code;
-    localStorage.setItem(LANG_KEY, lang);
-    applyI18n();
-    $('langGate').classList.add('hidden');
-    $('msgGate').classList.remove('hidden');
-  }
-
-  $('pickEn').onclick = () => afterLang('en');
-  $('pickHe').onclick = () => afterLang('he');
-  $('okBtn').onclick = () => openApp();
-
-  // Always show language first each visit (user asked when website is opened)
-  // If you want remember lang only, could skip lang gate — user said asked when opened
-  $('langGate').classList.remove('hidden');
-  $('msgGate').classList.add('hidden');
-  $('app').classList.remove('show');
-
-  function getDeviceId() {
-    let id = localStorage.getItem('talya_device_id');
+  function deviceId() {
+    let id = store.get('device_id');
     if (!id) {
-      id = 'd_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem('talya_device_id', id);
+      id = 'd_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      store.set('device_id', id);
     }
     return id;
   }
 
-  // Auth — display name only, remembered by device
-  $('authBtn').onclick = () => {
-    if (me) {
-      if (confirm(lang === 'he' ? 'להתנתק?' : 'Sign out?')) {
-        api('/api/logout', { method: 'POST', body: '{}' }).catch(() => {});
-        setToken('');
-        me = null;
-        updateAuthBtn();
-        toast(t('signedOut'));
-        show('home');
+  async function login(name) {
+    const data = await api('/api/device-login', { device_id: deviceId(), display_name: name });
+    token = data.token; store.set('token', token);
+    me = data.user; store.set('name', name);
+    setChip();
+    setMode(eventOver);
+    return me;
+  }
+
+  function setChip() {
+    const chip = $('nameChip');
+    if (me) chip.textContent = (me.is_admin ? '👑 ' : '') + me.display_name;
+    else chip.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+  }
+
+  // View-only mode after the event: no posting (except the admin)
+  function setMode(over) {
+    eventOver = !!over;
+    const isAdmin = !!(me && me.is_admin);
+    const view = eventOver && !isAdmin;
+    document.body.classList.toggle('view-mode', view);
+    $('closedBar').classList.toggle('hidden', !view);
+    $('adminNote').classList.toggle('hidden', !(eventOver && isAdmin));
+    $('bannerTitle').dataset.t = eventOver ? 'overTitle' : 'welcome';
+    $('bannerHint').dataset.t = eventOver ? 'overHint' : 'bannerHint';
+    $('bannerTitle').textContent = t($('bannerTitle').dataset.t);
+    $('bannerHint').textContent = t($('bannerHint').dataset.t);
+    $('eventOverToggle').checked = eventOver;
+    postEls.forEach(el => updatePostEl(el, el._post));
+    // Posting reopened but this visitor never gave a name: ask for it now
+    if (!eventOver && !store.get('name') && !$('app').classList.contains('hidden')) {
+      showOnly('nameGate'); setTimeout(() => $('nameInput').focus(), 50);
+    }
+  }
+  const errText = e => e.message === 'event_over' ? t('closedUpload') : e.message;
+
+  // ---------- Screens ----------
+  function showOnly(id) {
+    ['langGate', 'nameGate', 'welcomeGate', 'app'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  }
+
+  async function start() {
+    if (!lang) { showOnly('langGate'); return; }
+    applyLang();
+    let state = null;
+    try { state = await api('/api/me'); } catch (e) { /* offline */ }
+    if (state) { me = state.user; setMode(state.event_over); }
+    setChip();
+    const savedName = store.get('name');
+    if (!savedName) {
+      if (eventOver) { openFeed(); return; } // after the event: just look, no name needed
+      showOnly('nameGate'); setTimeout(() => $('nameInput').focus(), 50); return;
+    }
+    try {
+      if (state && !me) await login(savedName); // server forgot us: sign back in quietly
+    } catch (e) { /* offline: show the feed anyway, it will retry */ }
+    openFeed();
+  }
+
+  function pickLang(code) {
+    lang = code; store.set('lang', code);
+    start();
+  }
+  $('pickEn').onclick = () => pickLang('en');
+  $('pickHe').onclick = () => pickLang('he');
+  $('langToggle').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; store.set('lang', lang); applyLang(); };
+
+  async function submitName() {
+    const name = $('nameInput').value.trim();
+    if (!name) { $('nameErr').textContent = t('nameNeeded'); return; }
+    $('nameGo').disabled = true; $('nameErr').textContent = '';
+    try {
+      await login(name);
+      showOnly('welcomeGate');
+    } catch (e) { $('nameErr').textContent = e.message; }
+    finally { $('nameGo').disabled = false; }
+  }
+  $('nameGo').onclick = submitName;
+  $('nameInput').onkeydown = e => { if (e.key === 'Enter') submitName(); };
+  $('welcomeGo').onclick = openFeed;
+
+  // ---------- Change name (tap your name) ----------
+  $('nameChip').onclick = () => {
+    $('renameInput').value = store.get('name');
+    $('renameErr').textContent = '';
+    $('adminBox').classList.toggle('hidden', !(me && me.is_admin));
+    $('eventOverToggle').checked = eventOver;
+    $('nameSheet').classList.remove('hidden');
+    setTimeout(() => $('renameInput').focus(), 50);
+  };
+  const closeRename = () => $('nameSheet').classList.add('hidden');
+  $('renameCancel').onclick = closeRename;
+  $('nameSheet').onclick = e => { if (e.target === $('nameSheet')) closeRename(); };
+  async function saveRename() {
+    const name = $('renameInput').value.trim();
+    if (!name) { $('renameErr').textContent = t('nameNeeded'); return; }
+    try { await login(name); closeRename(); refresh(); }
+    catch (e) { $('renameErr').textContent = e.message; }
+  }
+  $('renameSave').onclick = saveRename;
+  $('eventOverToggle').onchange = async () => {
+    const box = $('eventOverToggle');
+    const want = box.checked;
+    if (want && !confirm(t('eventOverAsk'))) { box.checked = false; return; }
+    try {
+      const d = await api('/api/admin/settings', { event_over: want });
+      setMode(d.event_over);
+      toast(d.event_over ? t('eventClosed') : t('eventOpened'));
+    } catch (e) { box.checked = !want; toast(errText(e)); }
+  };
+  $('renameInput').onkeydown = e => { if (e.key === 'Enter') saveRename(); };
+
+  // ---------- Feed ----------
+  let pollTimer = null;
+  function openFeed() {
+    showOnly('app');
+    applyLang();
+    refresh(true);
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (!document.hidden) refresh(); }, 8000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').classList.contains('hidden')) refresh(); });
+
+  const feed = $('feed');
+  const nearBottom = () => feed.scrollHeight - feed.scrollTop - feed.clientHeight < 160;
+  const toBottom = () => { feed.scrollTop = feed.scrollHeight; };
+
+  function buildPostEl(p) {
+    const el = document.createElement('article');
+    el.className = 'post';
+    const who = document.createElement('div'); who.className = 'who';
+    who.append(document.createElement('b'), document.createElement('time'));
+    el.append(who);
+    if (p.type === 'image' || p.type === 'video') {
+      const box = document.createElement('div'); box.className = 'media';
+      if (p.type === 'image') {
+        const img = document.createElement('img');
+        img.loading = 'lazy'; img.alt = ''; img.src = p.url;
+        img.onclick = () => { $('viewerImg').src = p.url; $('viewer').classList.remove('hidden'); };
+        img.onload = () => { if (el._stick) toBottom(); };
+        box.append(img);
+      } else {
+        const v = document.createElement('video');
+        v.controls = true; v.playsInline = true; v.preload = 'metadata';
+        v.src = p.url + '#t=0.1';
+        v.onloadedmetadata = () => { if (el._stick) toBottom(); };
+        box.append(v);
       }
-      return;
+      el.append(box);
     }
-    $('authErr').textContent = '';
-    $('authName').value = localStorage.getItem('talya_display_name') || '';
-    $('authModal').classList.add('show');
-  };
-  $('authCancel').onclick = () => $('authModal').classList.remove('show');
-  $('authSubmit').onclick = async () => {
-    const display_name = $('authName').value.trim();
-    $('authErr').textContent = '';
-    if (!display_name) {
-      $('authErr').textContent = t('nameHint');
-      return;
+    if (p.text) {
+      const txt = document.createElement('div'); txt.className = 'txt'; txt.dir = 'auto'; txt.textContent = p.text;
+      el.append(txt);
     }
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const heart = document.createElement('button'); heart.className = 'heart';
+    heart.innerHTML = '<span class="h">❤️</span><span class="n"></span>';
+    heart.onclick = () => toggleHeart(el);
+    bar.append(heart);
+    const del = document.createElement('button'); del.className = 'del';
+    del.onclick = () => deletePost(el);
+    bar.append(del);
+    el.append(bar);
+    updatePostEl(el, p);
+    return el;
+  }
+
+  function updatePostEl(el, p) {
+    el._post = p;
+    el.classList.toggle('mine', !!p.mine);
+    el.querySelector('.who b').textContent = p.mine ? t('you') : (p.author || '?');
+    el.querySelector('.who time').textContent = timeAgo(p.created_at);
+    const heart = el.querySelector('.heart');
+    heart.classList.toggle('on', !!p.hearted);
+    heart.querySelector('.n').textContent = p.hearts ? p.hearts : '';
+    const del = el.querySelector('.del');
+    del.textContent = t('del');
+    del.classList.toggle('hidden', !((me && me.is_admin) || (p.mine && !eventOver)));
+  }
+
+  function renderPosts(posts, first) {
+    const stick = first || nearBottom();
+    const seen = new Set();
+    const list = $('posts');
+    let prev = null;
+    for (const p of posts) {
+      seen.add(p.id);
+      let el = postEls.get(p.id);
+      if (el) updatePostEl(el, p);
+      else {
+        el = buildPostEl(p);
+        el._stick = stick;
+        postEls.set(p.id, el);
+      }
+      const want = prev ? prev.nextSibling : list.firstChild;
+      if (want !== el) list.insertBefore(el, want);
+      prev = el;
+    }
+    for (const [id, el] of postEls) if (!seen.has(id)) { el.remove(); postEls.delete(id); }
+    $('empty').classList.toggle('hidden', posts.length > 0 || $('pending').children.length > 0);
+    if (stick) toBottom();
+  }
+
+  let refreshing = false;
+  async function refresh(first) {
+    if (refreshing) return;
+    refreshing = true;
     try {
-      const data = await api('/api/device-login', {
-        method: 'POST',
-        body: JSON.stringify({ device_id: getDeviceId(), display_name })
-      });
-      if (data.token) setToken(data.token);
-      me = data.user;
-      localStorage.setItem('talya_display_name', display_name);
-      $('authModal').classList.remove('show');
-      updateAuthBtn();
-      await loadVideos();
+      const data = await api('/api/posts');
+      if (!!data.event_over !== eventOver) setMode(data.event_over);
+      renderPosts(data.posts || [], first);
     } catch (e) {
-      $('authErr').textContent = e.message;
-    }
-  };
-
-  // In-browser recording: the resulting file uses the same upload endpoint as chosen videos.
-  let cameraStream = null, mediaRecorder = null, recordedChunks = [], recordedUrl = null;
-  const stopCamera = () => {
-    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-    $('cameraPreview').srcObject = null;
-    $('recordStart').disabled = true;
-  };
-  const clearRecordedPreview = () => {
-    if (recordedUrl) URL.revokeObjectURL(recordedUrl);
-    recordedUrl = null;
-    $('recordedPreview').removeAttribute('src');
-    $('recordedPreview').load();
-    $('recordedPreviewWrap').style.display = 'none';
-  };
-
-  // Lightweight mobile editor: movable stickers + freehand drawing, rendered into a new video.
-  const stickerChoices = ['💜','💖','⭐','✨','🎀','🐱','🥳','🎂','🌈','😂','👏','שלום!','Thank you!','מזל טוב!','YAY!'];
-  let editUrl = null, editStickers = [], editDrawing = [], drawing = false, activeStroke = null;
-  function editorSource(file) {
-    if (editUrl) URL.revokeObjectURL(editUrl);
-    editUrl = URL.createObjectURL(file);
-    $('editVideo').src = editUrl;
-    $('editVideo').load();
-    $('quickEditor').classList.add('show');
-    editStickers = []; editDrawing = [];
-    $('stickerLayer').innerHTML = '';
-    resizeDrawCanvas(); redrawDrawing();
-    $('editStatus').textContent = 'Choose a sticker below, then drag it on the video.';
+      if (first) toast(t('offline'));
+    } finally { refreshing = false; }
   }
-  function resizeDrawCanvas() {
-    const c = $('drawCanvas'), r = $('editorStage').getBoundingClientRect();
-    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; redrawDrawing(); }
-  }
-  function redrawDrawing() {
-    const c = $('drawCanvas'); if (!c) return;
-    const ctx = c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height);
-    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#ff7bd5'; ctx.lineWidth=5;
-    for (const stroke of editDrawing) { if (!stroke.length) continue; ctx.beginPath(); ctx.moveTo(stroke[0].x*c.width,stroke[0].y*c.height); for (const pt of stroke.slice(1)) ctx.lineTo(pt.x*c.width,pt.y*c.height); ctx.stroke(); }
-  }
-  function addSticker(symbol) {
-    const item={symbol,x:.5,y:.5}; editStickers.push(item);
-    const el=document.createElement('div'); el.className='video-sticker'; el.textContent=symbol;
-    el.style.left='50%'; el.style.top='50%'; $('stickerLayer').appendChild(el);
-    let start=null;
-    el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();start={x:e.clientX,y:e.clientY,l:item.x,t:item.y};el.setPointerCapture(e.pointerId);});
-    el.addEventListener('pointermove',e=>{if(!start)return;const r=$('editorStage').getBoundingClientRect();item.x=Math.max(.03,Math.min(.97,start.l+(e.clientX-start.x)/r.width));item.y=Math.max(.05,Math.min(.95,start.t+(e.clientY-start.y)/r.height));el.style.left=(item.x*100)+'%';el.style.top=(item.y*100)+'%';});
-    el.addEventListener('pointerup',()=>start=null); el.addEventListener('pointercancel',()=>start=null);
-  }
-  $('stickerTray').innerHTML = stickerChoices.map((x,i)=>`<button type="button" aria-label="Sticker ${i+1}">${esc(x)}</button>`).join('');
-  $('stickerTray').querySelectorAll('button').forEach(b=>b.onclick=()=>addSticker(b.textContent));
-  $('stickerToggle').onclick=()=>{const tray=$('stickerTray');tray.style.display=tray.style.display==='none'?'flex':'none';};
-  $('drawToggle').onclick=()=>{drawing=!drawing;$('drawToggle').classList.toggle('active',drawing);$('editStatus').textContent=drawing?'Draw with your finger on the video.':'Drawing mode off.';};
-  $('drawCanvas').addEventListener('pointerdown',e=>{if(!drawing)return;const r=$('drawCanvas').getBoundingClientRect();activeStroke=[];editDrawing.push(activeStroke);activeStroke.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});$('drawCanvas').setPointerCapture(e.pointerId);});
-  $('drawCanvas').addEventListener('pointermove',e=>{if(!drawing||!activeStroke)return;const r=$('drawCanvas').getBoundingClientRect();activeStroke.push({x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});redrawDrawing();});
-  ['pointerup','pointercancel'].forEach(n=>$('drawCanvas').addEventListener(n,()=>activeStroke=null));
-  $('clearEdits').onclick=()=>{editStickers=[];editDrawing=[];$('stickerLayer').innerHTML='';redrawDrawing();};
-  $('applyEdits').onclick=async()=>{
-    const v=$('editVideo');
-    if(!pendingFile||!v.videoWidth){$('editStatus').textContent='Wait for the video preview to load first.';return;}
-    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('editStatus').textContent='Video export is not supported in this browser. Your original video is unchanged.';return;}
-    const btn=$('applyEdits');btn.disabled=true;$('editStatus').textContent='Rendering your edited video… keep this screen open.';
-    try{
-      const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d');
-      const stream=c.captureStream(30);let sourceStream=null;
-      try{sourceStream=v.captureStream?v.captureStream():null;if(sourceStream)sourceStream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}
-      const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];const mime=types.find(x=>MediaRecorder.isTypeSupported(x))||'';
-      const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined), chunks=[];
-      rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-      const done=new Promise((resolve,reject)=>{rec.onstop=()=>resolve();rec.onerror=()=>reject(new Error('Could not render this video.'));});
-      const draw=()=>{ctx.drawImage(v,0,0,c.width,c.height);for(const st of editStickers){ctx.save();ctx.font=`${Math.round(c.height*.13)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(st.symbol,st.x*c.width,st.y*c.height);ctx.restore();}
-        ctx.save();ctx.strokeStyle='#ff7bd5';ctx.lineWidth=Math.max(4,c.width*.008);ctx.lineCap='round';ctx.lineJoin='round';for(const line of editDrawing){if(!line.length)continue;ctx.beginPath();ctx.moveTo(line[0].x*c.width,line[0].y*c.height);for(const pt of line.slice(1))ctx.lineTo(pt.x*c.width,pt.y*c.height);ctx.stroke();}ctx.restore();};
-      v.pause();v.currentTime=0;await v.play();rec.start();
-      await new Promise((resolve,reject)=>{let raf;const frame=()=>{if(v.ended||v.paused){cancelAnimationFrame(raf);resolve();return;}draw();raf=requestAnimationFrame(frame);};v.onended=resolve;v.onerror=()=>reject(new Error('Video playback failed.'));draw();raf=requestAnimationFrame(frame);});
-      rec.stop();await done;stream.getTracks().forEach(t=>t.stop());if(sourceStream)sourceStream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'});if(!blob.size)throw new Error('The edited video was empty.');
-      const ext=blob.type.includes('mp4')?'mp4':'webm';pendingFile=new File([blob],`talya-edited-${Date.now()}.${ext}`,{type:blob.type});
-      $('uploadName').textContent=pendingFile.name;$('editStatus').textContent='Edits applied! Your edited video is ready to upload.';toast('Edits applied!');
-    }catch(e){$('editStatus').textContent=e.message||'Could not apply edits.';}finally{btn.disabled=false;v.pause();}
-  };
-  window.addEventListener('resize',resizeDrawCanvas);
-  $('showRecord').onclick = () => { $('recordPanel').style.display = ''; $('uploadZone').style.display = 'none'; };
-  $('showUpload').onclick = () => { $('recordPanel').style.display = 'none'; $('uploadZone').style.display = ''; stopCamera(); };
-  $('cameraStart').onclick = async () => {
-    try {
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('This browser does not support in-page recording. Please use Choose a video instead.');
-      stopCamera();
-      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } }, audio: true });
-      $('cameraPreview').srcObject = cameraStream;
-      await $('cameraPreview').play();
-      $('recordStart').disabled = false;
-      $('recordStatus').textContent = 'Camera ready. Tap Start recording when you are ready.';
-    } catch (e) { $('recordStatus').textContent = e.message || 'Could not open camera or microphone. Check browser permissions.'; }
-  };
-  $('recordStart').onclick = () => {
-    if (!cameraStream) return;
-    try {
-      const types = ['video/mp4;codecs=h264,aac','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-      const mimeType = types.find(type => MediaRecorder.isTypeSupported(type));
-      mediaRecorder = new MediaRecorder(cameraStream, mimeType ? { mimeType } : undefined);
-      recordedChunks = [];
-      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
-      mediaRecorder.onerror = () => { $('recordStatus').textContent = 'Recording failed. Please try again or choose a video.'; };
-      mediaRecorder.onstop = () => {
-        const type = mediaRecorder.mimeType || 'video/webm';
-        const ext = type.includes('mp4') ? 'mp4' : 'webm';
-        const blob = new Blob(recordedChunks, { type });
-        pendingFile = new File([blob], `talya-greeting-${Date.now()}.${ext}`, { type });
-        clearRecordedPreview();
-        recordedUrl = URL.createObjectURL(blob);
-        $('recordedPreview').src = recordedUrl;
-        $('recordedPreviewWrap').style.display = '';
-        editorSource(pendingFile);
-        $('uploadName').textContent = pendingFile.name;
-        $('recordStatus').textContent = 'Recording ready! Preview it, add a title, then tap Upload.';
-        $('recordRetake').style.display = '';
-        $('recordStart').disabled = false;
-        $('recordStop').disabled = true;
-      };
-      mediaRecorder.start(1000);
-      $('recordStart').disabled = true;
-      $('recordStop').disabled = false;
-      $('recordStatus').textContent = 'Recording… Say your birthday message!';
-    } catch (e) { $('recordStatus').textContent = e.message || 'Could not start recording.'; }
-  };
-  $('recordStop').onclick = () => { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); };
-  $('recordRetake').onclick = () => {
-    pendingFile = null; clearRecordedPreview(); $('uploadName').textContent = '';
-    $('recordRetake').style.display = 'none'; $('recordStatus').textContent = 'Tap Start recording when you are ready.';
-    $('recordStart').disabled = !cameraStream;
-  };
-  $('uploadModal').addEventListener('transitionend', () => { if (!$('uploadModal').classList.contains('show')) stopCamera(); });
-  window.addEventListener('pagehide', stopCamera);
 
-  $('uploadBtn').onclick = () => {
-    if (!me) { toast(t('loginRequired')); return; }
-    pendingFile = null;
-    $('quickEditor').classList.remove('show'); if(editUrl){URL.revokeObjectURL(editUrl);editUrl=null;}
-    stopCamera(); clearRecordedPreview();
-    $('recordPanel').style.display = 'none'; $('uploadZone').style.display = '';
-    $('recordRetake').style.display = 'none'; $('recordStatus').textContent = 'Allow camera and microphone access to record your greeting.';
-    $('uploadName').textContent = '';
-    $('videoFile').value = '';
-    $('uploadTitle').value = '';
-    $('uploadErr').textContent = '';
-    $('uploadModal').classList.add('show');
-  };
-  $('uploadCancel').onclick = () => { $('uploadModal').classList.remove('show'); stopCamera(); };
-  $('uploadZone').onclick = () => $('videoFile').click();
-  $('videoFile').onchange = e => {
-    pendingFile = e.target.files[0];
-    clearRecordedPreview();
-    if (pendingFile) { $('uploadName').textContent = pendingFile.name; recordedUrl = URL.createObjectURL(pendingFile); $('recordedPreview').src = recordedUrl; $('recordedPreviewWrap').style.display = ''; editorSource(pendingFile); }
-  };
-  $('uploadSubmit').onclick = async () => {
-    if (!pendingFile) { $('uploadErr').textContent = t('chooseVideo'); return; }
-    const btn = $('uploadSubmit');
-    btn.disabled = true;
-    try {
-      const fd = new FormData();
-      fd.append('file', pendingFile);
-      fd.append('title', $('uploadTitle').value);
-      fd.append('category', 'All');
-      await api('/api/videos', { method: 'POST', body: fd });
-      $('uploadModal').classList.remove('show');
-      stopCamera(); clearRecordedPreview();
-      toast(t('uploaded'));
-      await loadVideos();
-    } catch (e) {
-      $('uploadErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-    }
-  };
+  async function toggleHeart(el) {
+    const p = el._post;
+    const optimistic = { ...p, hearted: !p.hearted, hearts: p.hearts + (p.hearted ? -1 : 1) };
+    updatePostEl(el, optimistic);
+    try { updatePostEl(el, (await api('/api/posts/heart', { id: p.id })).post); }
+    catch (e) { updatePostEl(el, p); toast(errText(e)); }
+  }
 
-  $('likeBtn').onclick = async () => {
-    if (!current) return;
-    if (!me) { toast(t('loginRequired')); return; }
+  async function deletePost(el) {
+    if (!confirm(t('delAsk'))) return;
     try {
-      const data = await api('/api/videos/like', { method: 'POST', body: JSON.stringify({ id: current.id }) });
-      current.likes = data.likes;
-      $('playingMeta').textContent = (current.channel || '') + ' · ' + current.likes + ' · ' + timeAgo(current.created_at);
-    } catch (e) { toast(e.message); }
-  };
-  $('deleteBtn').onclick = async () => {
-    if (!current || !me) return;
-    if (!confirm(lang === 'he' ? 'למחוק את הסרטון?' : 'Delete this video?')) return;
-    try {
-      await api('/api/videos/delete', { method: 'POST', body: JSON.stringify({ id: current.id }) });
-      videos = videos.filter(v => v.id !== current.id);
-      current = null;
-      toast(t('deleted'));
-      show('home');
-    } catch (e) { toast(e.message); }
-  };
-  $('backHome').onclick = () => show('home');
-  $('commentSend').onclick = async () => {
-    if (!me || !current) return;
-    const text = $('commentInput').value.trim();
+      await api('/api/posts/delete', { id: el._post.id });
+      postEls.delete(el._post.id); el.remove();
+    } catch (e) { toast(errText(e)); }
+  }
+
+  $('viewer').onclick = () => { $('viewer').classList.add('hidden'); $('viewerImg').removeAttribute('src'); };
+
+  // ---------- Write a message ----------
+  const msg = $('msg');
+  function onMsgInput() {
+    msg.style.height = 'auto';
+    msg.style.height = Math.min(msg.scrollHeight + 2, 120) + 'px';
+    const has = msg.value.trim().length > 0;
+    $('sendBtn').disabled = !has;
+    $('composer').classList.toggle('typing', has);
+  }
+  msg.addEventListener('input', onMsgInput);
+  msg.addEventListener('focus', () => setTimeout(toBottom, 300));
+  const touch = matchMedia('(pointer: coarse)').matches;
+  msg.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !touch) { e.preventDefault(); sendText(); }
+  });
+  $('sendBtn').onclick = sendText;
+
+  async function sendText() {
+    const text = msg.value.trim();
     if (!text) return;
+    $('sendBtn').disabled = true;
     try {
-      const data = await api('/api/comments', {
-        method: 'POST',
-        body: JSON.stringify({ video_id: current.id, text })
-      });
-      current.comments = data.comments || [];
-      $('commentInput').value = '';
-      renderComments(current.comments);
-    } catch (e) { toast(e.message); }
-  };
+      const data = await api('/api/posts', { text });
+      msg.value = ''; onMsgInput();
+      renderPosts([...[...postEls.values()].map(e => e._post), data.post], true);
+    } catch (e) {
+      toast(e.message === 'event_over' ? t('closedUpload') : e.status === 401 ? t('nameNeeded') : t('failed'));
+      if (e.message === 'event_over') refresh();
+      $('sendBtn').disabled = false;
+    }
+  }
 
-  document.querySelectorAll('.nav a').forEach(a => {
-    a.onclick = e => {
-      if (!a.dataset.page) return; // allow Apps → /
-      e.preventDefault();
-      show(a.dataset.page);
+  // ---------- Photos & videos ----------
+  $('photoBtn').onclick = () => $('photoInput').click();
+  $('videoBtn').onclick = () => $('videoInput').click();
+  $('galleryBtn').onclick = () => $('galleryInput').click();
+  ['photoInput', 'videoInput', 'galleryInput'].forEach(id => {
+    $(id).onchange = e => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      files.forEach(queueUpload);
     };
   });
+
+  function fileType(f) {
+    if (f.type) return f.type;
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+             heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', mov: 'video/quicktime',
+             webm: 'video/webm', '3gp': 'video/3gpp', m4v: 'video/mp4' }[ext] || '';
+  }
+
+  // Phone photos are huge; shrink them so they send quickly on party Wi-Fi.
+  async function shrinkImage(file) {
+    if (/gif/.test(file.type) || file.size < 600 * 1024) return file;
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close && bmp.close();
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+    } catch (e) { return file; }
+  }
+
+  const queue = [];
+  let uploading = false;
+
+  function queueUpload(file) {
+    const type = fileType(file);
+    if (!/^(image|video)\//.test(type)) { toast(t('notMedia')); return; }
+    const kind = type.startsWith('image/') ? 'image' : 'video';
+    const el = document.createElement('article');
+    el.className = 'post mine pending';
+    const box = document.createElement('div'); box.className = 'media';
+    const url = URL.createObjectURL(file);
+    const m = document.createElement(kind === 'image' ? 'img' : 'video');
+    m.src = url; if (kind === 'video') { m.muted = true; m.playsInline = true; m.preload = 'metadata'; }
+    box.append(m);
+    const prog = document.createElement('div'); prog.className = 'progress'; prog.innerHTML = '<i></i>';
+    const status = document.createElement('div'); status.className = 'status'; status.textContent = t('preparing');
+    const acts = document.createElement('div'); acts.className = 'acts hidden';
+    el.append(box, prog, status, acts);
+    $('pending').append(el);
+    $('empty').classList.add('hidden');
+    toBottom();
+    const job = { file, type, kind, el, url, prog, status, acts };
+    if (kind === 'video' && file.size > MAX_UPLOAD) { fail(job, t('tooBig'), false); return; }
+    queue.push(job);
+    pump();
+  }
+
+  function fail(job, text, canRetry) {
+    job.prog.classList.add('hidden');
+    job.status.textContent = text; job.status.classList.add('bad');
+    job.acts.innerHTML = '';
+    if (canRetry) {
+      const r = document.createElement('button'); r.textContent = t('retry');
+      r.onclick = () => { job.acts.classList.add('hidden'); job.status.classList.remove('bad'); job.prog.classList.remove('hidden'); queue.push(job); pump(); };
+      job.acts.append(r);
+    }
+    const x = document.createElement('button'); x.textContent = t('remove');
+    x.onclick = () => { URL.revokeObjectURL(job.url); job.el.remove(); };
+    job.acts.append(x);
+    job.acts.classList.remove('hidden');
+  }
+
+  // Send a file with upload progress. Resolves with {status, text}; status 0 = network/CORS error.
+  function sendFile(method, url, body, headers, onProgress) {
+    return new Promise(resolve => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, url);
+      Object.entries(headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100));
+      };
+      xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+      xhr.onerror = () => resolve({ status: 0, text: '' });
+      xhr.send(body);
+    });
+  }
+
+  async function pump() {
+    if (uploading || !queue.length) return;
+    uploading = true;
+    const job = queue.shift();
+    if (eventOver && !(me && me.is_admin)) {
+      fail(job, t('closedUpload'), false);
+      uploading = false; pump(); return;
+    }
+    try {
+      job.status.textContent = t('preparing');
+      const body = job.kind === 'image' ? await shrinkImage(job.file) : job.file;
+      const type = body === job.file ? job.type : body.type;
+      job.status.textContent = t('uploading');
+      const onProgress = pct => {
+        job.prog.firstChild.style.width = pct + '%';
+        job.status.textContent = t('uploading') + ' ' + pct + '%';
+      };
+      // Ask for a signed link and send the file straight to cloud storage,
+      // so big videos never pass through (and overload) the small web server.
+      const link = await api('/api/posts/upload-url', { type, size: body.size });
+      let post = null;
+      if (link.mode === 'direct') {
+        const put = await sendFile('PUT', link.put_url, body, { 'Content-Type': type }, onProgress);
+        if (put.status >= 200 && put.status < 300) {
+          post = (await api('/api/posts/complete', { id: link.id })).post;
+        } else {
+          console.warn('Direct upload to storage failed (status ' + put.status + '), sending through the server instead');
+          onProgress(0);
+        }
+      }
+      if (!post) {
+        const headers = { 'Content-Type': type };
+        if (token) headers.Authorization = 'Bearer ' + token;
+        const r = await sendFile('POST', '/api/posts/media', body, headers, onProgress);
+        let data = {};
+        try { data = JSON.parse(r.text); } catch (e) {}
+        if (r.status < 200 || r.status >= 300) {
+          throw Object.assign(new Error(data.error || 'failed'), { status: r.status });
+        }
+        post = data.post;
+      }
+      URL.revokeObjectURL(job.url);
+      job.el.remove();
+      renderPosts([...[...postEls.values()].map(e => e._post), post], true);
+    } catch (e) {
+      if (e.status === 413) fail(job, t('tooBig'), false);
+      else if (e.message === 'event_over') { fail(job, t('closedUpload'), false); refresh(); }
+      else fail(job, e.status === 401 ? t('nameNeeded') : t('failed'), true);
+    } finally {
+      uploading = false;
+      pump();
+    }
+  }
+
+  window.addEventListener('beforeunload', e => {
+    if (uploading || queue.length) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // Clear out the old offline cache from a previous version of the app
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  }
+
+  setInterval(() => postEls.forEach(el => {
+    el.querySelector('.who time').textContent = timeAgo(el._post.created_at);
+  }), 60000);
+
+  start();
 })();
 </script>
 </body>

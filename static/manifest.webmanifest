@@ -1,18 +1,10 @@
 {
-  "name": "AniTube",
-  "short_name": "AniTube",
-  "description": "Kawaii video share — watch, upload, playables",
+  "name": "Talya-Tube",
+  "short_name": "Talya-Tube",
+  "description": "Messages, photos and videos for Talya's bat mitzvah",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f0f",
-  "theme_color": "#ff6b9d",
-  "orientation": "any",
-  "icons": [
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#0c0a12",
+  "theme_color": "#0c0a12",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

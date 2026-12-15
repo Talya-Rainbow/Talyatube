@@ -1,57 +1,85 @@
 # Keep videos forever (Talya-Tube)
 
-Videos and accounts need **two** kinds of storage:
+Free Render wipes the server's disk whenever the app restarts, redeploys, or
+falls asleep after 15 minutes without visitors. To keep everything, connect a
+**Cloudflare R2** bucket. The app then stores in it:
 
-1. **Database** — titles, users, comments → SQLite file `data/talyatube.sqlite3`
-2. **Video files** — the actual `.mp4` bytes → `uploads/` folder **or** Cloudflare R2
+- every uploaded video and thumbnail
+- the database (the video list, guest names, comments, likes) as `talyatube-db.json`
 
-On free Render, the server disk can wipe on redeploy. Use one of these:
-
----
-
-## Option A — Render Persistent Disk (simplest)
-
-1. Render dashboard → your web service → **Disks**
-2. Add disk, mount path: `/var/data`
-3. Environment variables:
-
-```text
-DATA_DIR=/var/data/data
-UPLOAD_DIR=/var/data/uploads
-```
-
-4. Redeploy
-
-SQLite + uploads then live on the disk and survive restarts.
-
-(Note: disks may require a paid Render plan.)
+When Render restarts, the app reloads everything from the bucket.
 
 ---
 
-## Option B — Free Cloudflare R2 (videos in the cloud)
+## Set up Cloudflare R2 (about 10 minutes)
 
-1. Create a free account at https://dash.cloudflare.com
-2. **R2** → Create bucket (e.g. `talyatube-videos`)
-3. Enable **Public access** (or a custom domain) and copy the public URL
-4. **Manage R2 API Tokens** → create token with Object Read & Write
-5. On Render → Environment:
+R2 is free up to 10 GB, with no download fees. Cloudflare asks for a payment
+card to turn R2 on, even on the free tier.
+
+1. Sign up at https://dash.cloudflare.com
+2. Left menu → **R2 Object Storage** → turn on R2
+3. **Create bucket** → name it `talyatube-videos` → Create
+4. Open the bucket → **Settings** → **Public Development URL** (r2.dev) → **Allow**.
+   Copy the URL; it looks like `https://pub-xxxxxxxx.r2.dev`
+5. Back on the R2 overview page → **Manage API tokens** → **Create API token**
+   - Permissions: **Object Read & Write**
+   - Specify bucket: `talyatube-videos`
+   - Create, then copy the **Access Key ID** and **Secret Access Key**.
+     The secret is shown only once.
+6. Your **Account ID** is on the R2 overview page (right side).
+7. Let phones upload straight into the bucket: open the bucket → **Settings** →
+   **CORS Policy** → **Add CORS policy**, paste this, and save:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://talyatube.onrender.com"],
+       "AllowedMethods": ["PUT", "GET", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   Photos and videos then go from the guest's phone directly to R2 and never
+   pass through the small Render server, so several big videos at once can't
+   crash it. If you later use a different web address, add it to `AllowedOrigins`.
+
+## Add the keys on Render
+
+Render dashboard → the talyatube service → **Environment** → add:
 
 ```text
-R2_ACCOUNT_ID=your_account_id
-R2_ACCESS_KEY_ID=your_access_key
-R2_SECRET_ACCESS_KEY=your_secret
+R2_ACCOUNT_ID=<account id>
+R2_ACCESS_KEY_ID=<access key id>
+R2_SECRET_ACCESS_KEY=<secret access key>
 R2_BUCKET=talyatube-videos
-R2_PUBLIC_BASE=https://pub-xxxxx.r2.dev
+R2_PUBLIC_BASE=https://pub-xxxxxxxx.r2.dev
 ```
 
-6. Redeploy
+Save. Render redeploys by itself. In the **Logs** tab you should see
+`Cloud storage ON: bucket 'talyatube-videos'`.
 
-New uploads go to R2 and stay even if Render rebuilds.
+Then test it: upload a video, use **Manual Deploy → Restart service**, and
+check that the video is still in the app.
 
-Still set `DATA_DIR` on a disk if you can, so the SQLite database (who uploaded what) also persists.
+Also check that uploads go **straight to R2**. In the Render **Logs**, a
+photo or video upload should show `POST /api/posts/upload-url` and then
+`POST /api/posts/complete`. If you see `POST /api/posts/media` instead, the
+CORS policy (step 7) isn't working, and uploads are going through the Render
+server. They still work, but big videos at the same time could overload it.
 
----
+## Notes
+
+- Anything uploaded **before** the keys were added was only on Render's disk
+  and is not copied over. Upload again after setup if needed.
+- If the bucket can't be reached when the app starts, the app refuses to
+  start rather than come up empty. Check the keys in the logs if that happens.
+- Any S3-compatible storage works (Backblaze B2, AWS S3): set `S3_ENDPOINT`,
+  `S3_REGION`, and the `R2_*` key/bucket variables.
+- To save everything to a computer after the event, download the bucket with
+  a tool such as `rclone` or from the Cloudflare dashboard.
 
 ## Local dev
 
-No env vars needed. Uses `./data/talyatube.sqlite3` and `./uploads/`.
+No environment variables needed. Uses `./data/talyatube.sqlite3` and `./uploads/`.
